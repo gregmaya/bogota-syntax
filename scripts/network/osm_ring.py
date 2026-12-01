@@ -3,7 +3,7 @@
     uv run python scripts/network/osm_ring.py [mask]       # mask: thin (default, v3) | none
 
 "buildings" (OSM building points, from a script since removed) was tried and rejected: it
-moved 15% of the ring, against 4% for "thin".
+moved much more of the ring than "thin" (ADR-0014).
 
 Goal (Gregorio, 2026-11-30): the ring only has to give inner segments close-to-correct
 weights. No islands outside Bogotá, little distortion, few neatnet changes to justify.

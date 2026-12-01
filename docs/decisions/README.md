@@ -19,5 +19,6 @@ ADRs are immutable once accepted. To change a decision, write a new ADR that sup
 | [0011](0011-density-farness-hillier.md) | Add angular density, farness and Hillier integration | Accepted | 2026-11-23 |
 | [0012](0012-foreground-network-cleaning.md) | Foreground network from SDP Eje Vial, cleaned with the POT arterial polygons; classify before correcting | Proposed | 2026-11-24 |
 | [0013](0013-sdp-package-licence.md) | The Eje Vial package for the SDP is licensed CC BY 4.0 | Accepted | 2026-11-26 |
+| [0014](0014-network-v3-stable.md) | Network v3: IDECA background on the SDP foreground, plus an OSM ring; first stable release | Accepted | 2026-12-01 |
 
 New ADRs copy [template.md](template.md) and take the next number.
