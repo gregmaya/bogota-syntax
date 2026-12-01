@@ -1,7 +1,8 @@
 # Layers published for bogota-atlas (contract: bogota-pop ADR-0013, schema in
 # bogota-atlas/schema/etapas.schema.json). `uv run bogota-syntax publish` builds one PMTiles
 # per layer plus etapas.json in data/processed/etapas/. Breaks, bounds and field types are
-# computed from the data; only text and choices live here.
+# computed from the data; only text and choices live here. A layer may carry `breaks:`
+# (tuned in QGIS with scripts/qgis_styles.py); otherwise quantiles are used.
 
 schema_version: "1.0"
 producer: bogota-syntax
@@ -127,6 +128,15 @@ layers:
       es: Cercanía de cada segmento a los demás dentro de 5000 m, por la ruta más simple.
       en: How close each segment is to the others within 5000 m, by the simplest route.
 
+  - <<: *harmonic
+    id: centralidad_armonica_10000_v3
+    radius_m: 10000
+    style_field: cc_harmonic_10000_ang
+    title: {es: "Cercanía armónica angular, 10000 m", en: "Angular harmonic closeness, 10000 m"}
+    description:
+      es: Cercanía de cada segmento a los demás dentro de 10000 m, por la ruta más simple.
+      en: How close each segment is to the others within 10000 m, by the simplest route.
+
   - &betweenness
     id: intermediacion_800_v3
     network: v3
@@ -158,3 +168,11 @@ layers:
     description:
       es: Cuántas rutas más simples de hasta 5000 m pasan por cada segmento.
       en: How many simplest routes of up to 5000 m pass through each segment.
+  - <<: *betweenness
+    id: intermediacion_10000_v3
+    radius_m: 10000
+    style_field: cc_betweenness_10000_ang
+    title: {es: "Intermediación angular, 10000 m", en: "Angular betweenness, 10000 m"}
+    description:
+      es: Cuántas rutas más simples de hasta 10000 m pasan por cada segmento.
+      en: How many simplest routes of up to 10000 m pass through each segment.

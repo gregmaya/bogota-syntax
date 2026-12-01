@@ -126,7 +126,10 @@ def run(root: Path) -> dict[str, Any]:
         style: dict[str, Any] = {"field": field, "kind": layer["kind"]}
         if layer["kind"] == "sequential":
             coloured = sub[sub[net["colour_field"]]] if net.get("colour_field") else sub
-            style["breaks"] = quantile_breaks(coloured[field], cfg["quantile_classes"])
+            # Breaks tuned in QGIS (scripts/qgis_styles.py) override the quantiles.
+            style["breaks"] = layer.get("breaks") or quantile_breaks(
+                coloured[field], cfg["quantile_classes"]
+            )
         w, s, e, n = sub.to_crs(4326).total_bounds
         layers.append(
             {
