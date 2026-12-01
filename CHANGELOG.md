@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. Each release covers data,
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+First stable release: network v3 and its centrality, published for bogota-atlas.
+
 ### Added
 
 - Repository scaffold: README (EN/ES), MIT licence, citation file, pre-commit, CI, ADR template, glossary.
@@ -30,3 +34,9 @@ All notable changes to this project are recorded here. Each release covers data,
 - ADR-0012 (Proposed) and `bogota-syntax foreground`: SDP Eje Vial cleaned into a foreground network, guided by the arterial polygons; `data/processed/foreground.{parquet,gpkg}` and review layers in `data/interim/foreground/review.gpkg`. Not used by v1 centrality.
 - `foreground` step 11: interchange centres relocated where `config/enlace_decisions.csv` says so (from Gregorio's QGIS labels of 2026-11-25), with a fitted rule for interchanges without a decision; those are flagged for review.
 - `foreground` step 12: Gregorio's reviewed manual edits (`config/foreground_edits.geojson`, from `scripts/make_foreground_edits.py`) applied last, so reruns reproduce the edited network: 1,016 segments, 1,074.3 km.
+- ADR-0013 and `bogota-syntax sdp-package`: the Eje Vial package for the SDP, licensed CC BY 4.0.
+- ADR-0014 and `scripts/network/`: network v3, the cleaned SDP foreground with the IDECA MVI background hung on it (neatnet masked by UAECD private blocks, source `uaecd_lote`) and an OSM ring to the urban perimeter + 10 km, its ends bent onto Bogotá's lines. 126,917 segments, 104,910 of them `urbano` (inside the urban perimeter).
+- `bogota-syntax centrality --network vN`: centrality on a network version, written to `centrality_<area>_vN.parquet`.
+- 10 km radius in `config/analysis.yaml`. This also widens the pilot dead buffer the next time `extent` runs (ADR-0004).
+- `bogota-syntax publish`: one PMTiles per layer plus `etapas.json` for bogota-atlas, from `config/etapas.yaml`. Eight layers: harmonic closeness and betweenness at 800, 2000, 5000 and 10000 m, all segments, coloured where `urbano`. Twelve colour classes: quantiles for harmonic, log steps for betweenness.
+- `scripts/qgis_styles.py`: a GeoPackage with the published layers and their styles, to tune colour breaks in QGIS and read them back into `config/etapas.yaml`.

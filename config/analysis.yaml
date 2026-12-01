@@ -2,7 +2,7 @@
 # See docs/decisions/0003-network-source.md and 0004-study-extent.md.
 
 # Centrality distance thresholds, in metres (EPSG:9377).
-distances: [400, 800, 1200, 1600, 2000, 5000]
+distances: [400, 800, 1200, 1600, 2000, 5000, 10000]
 
 pilot:
   # The pilot areas are drawn in the viewer as dotted outlines. They are not a

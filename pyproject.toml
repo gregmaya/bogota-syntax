@@ -65,6 +65,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "notebooks/*" = ["E402"] # imports after markdown/setup cells
+# The network v2/v3 pipeline, kept as it ran (ADR-0014): style rules only, not correctness.
+"scripts/network/*" = ["E501", "B905", "RUF028", "RUF046", "RUF059"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
