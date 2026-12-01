@@ -47,12 +47,16 @@ def quantile_breaks(values: pd.Series, classes: int) -> list[float]:
     return sorted({round(float(v), 3) for v in q})
 
 
-def log_breaks(values: pd.Series, classes: int) -> list[float]:
+def log_breaks(
+    values: pd.Series, classes: int, lo_q: float = 0.10, hi_q: float = 0.995
+) -> list[float]:
     """Class starts for a skewed measure (betweenness): 0, then classes - 1 equal steps on
-    log10(1 + x) from the smallest positive value up to the maximum (rounded to 3 dp)."""
-    v = values.dropna().to_numpy(float)
-    pos = v[v > 0]
-    lo, hi = np.log10(1 + pos.min()), np.log10(1 + v.max())
+    log10(1 + x) between quantiles lo_q and hi_q of the positive values (rounded to 3 dp).
+    The first class holds zeros and the low tail, the last the top (1 - hi_q) and above;
+    clipping both tails spreads the bulk over more colours."""
+    pos = values.dropna().to_numpy(float)
+    pos = pos[pos > 0]
+    lo, hi = np.log10(1 + np.quantile(pos, [lo_q, hi_q]))
     steps = 10 ** (lo + (hi - lo) * np.arange(classes - 1) / (classes - 1)) - 1
     return sorted({0.0, *(round(float(x), 3) for x in steps)})
 

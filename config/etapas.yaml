@@ -3,8 +3,8 @@
 # per layer plus etapas.json in data/processed/etapas/. Breaks, bounds and field types are
 # computed from the data; only text and choices live here. A layer may carry `breaks:`
 # (tuned in QGIS with scripts/qgis_styles.py); otherwise they come from `classes`:
-# quantile (default) or log (0, then equal steps on log10(1 + x); for betweenness, whose
-# values span several orders of magnitude).
+# quantile (default) or log (0, then equal steps on log10(1 + x) between the 10th and 99.5th
+# percentile of the positive values; for betweenness, which spans several orders of magnitude).
 
 schema_version: "1.0"
 producer: bogota-syntax
