@@ -6,8 +6,9 @@
 `write` puts one layer per layer in config/etapas.yaml (urbano segments only, segment_id and
 the measure) plus `context` (the other segments, grey) into a GeoPackage, EPSG:9377. Each
 measure layer gets a default style (QGIS layer_styles table): a graduated renderer with the
-producer's quantile breaks and the atlas ramp (bogota-atlas src/etapas/ramps.ts). QGIS loads
-it when the layer is added.
+producer's breaks (its `classes` method, or `breaks:`) and the atlas ramp (bogota-atlas
+src/etapas/ramps.ts). QGIS loads it when the layer is added. A second saved style holds the
+other method (quantile or log), to compare via Style > Load Style > Database.
 
 In QGIS, change the classes in Layer Styling, then Style > Save as Default > Datasource
 Database. `read` takes the lower bound of each class from those saved styles and prints a
@@ -25,7 +26,7 @@ import geopandas as gpd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from bogota_syntax.publish import load_etapas, quantile_breaks  # noqa: E402
+from bogota_syntax.publish import class_breaks, load_etapas  # noqa: E402
 
 # bogota-atlas src/etapas/ramps.ts, RED_VIAL_SPECTRAL (provisional there, 2026-11-26).
 RAMP = ["#5e4fa2", "#4d71b2", "#3b93ba", "#58b4ad", "#71c07d", "#99bb18", "#bcad2f", "#e79900",
@@ -82,7 +83,7 @@ def single_qml(colour: str, width: float) -> str:
     )
 
 
-def _set_default_style(gpkg: Path, layer: str, qml: str) -> None:
+def _set_style(gpkg: Path, layer: str, qml: str, name: str, default: bool) -> None:
     con = sqlite3.connect(gpkg)
     con.execute(
         "CREATE TABLE IF NOT EXISTS layer_styles (id INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -90,12 +91,12 @@ def _set_default_style(gpkg: Path, layer: str, qml: str) -> None:
         "styleName TEXT, styleQML TEXT, styleSLD TEXT, useAsDefault BOOLEAN, description TEXT, "
         "owner TEXT, ui TEXT, update_time DATETIME)"
     )
-    con.execute("DELETE FROM layer_styles WHERE f_table_name = ?", (layer,))
+    con.execute("DELETE FROM layer_styles WHERE f_table_name = ? AND styleName = ?", (layer, name))
     con.execute(
         "INSERT INTO layer_styles (f_table_catalog, f_table_schema, f_table_name, "
         "f_geometry_column, styleName, styleQML, styleSLD, useAsDefault, description, owner, "
-        "update_time) VALUES ('', '', ?, 'geom', ?, ?, '', 1, 'bogota-syntax', '', ?)",
-        (layer, layer, qml, datetime.now(UTC).isoformat(timespec="seconds")),
+        "update_time) VALUES ('', '', ?, 'geom', ?, ?, '', ?, 'bogota-syntax', '', ?)",
+        (layer, name, qml, int(default), datetime.now(UTC).isoformat(timespec="seconds")),
     )
     con.commit()
     con.close()
@@ -115,13 +116,18 @@ def write() -> Path:
         out.unlink(missing_ok=True)
         if colour:
             gdf.loc[~gdf[colour], ["segment_id", "geometry"]].to_file(out, layer="context")
-            _set_default_style(out, "context", single_qml(GREY, 0.25))
+            _set_style(out, "context", single_qml(GREY, 0.25), "context", True)
         for lay in [x for x in cfg["layers"] if x["network"] == name]:
             field = lay["style_field"]
             urb[["segment_id", field, "geometry"]].to_file(out, layer=lay["id"])
-            breaks = lay.get("breaks") or quantile_breaks(urb[field], cfg["quantile_classes"])
-            qml = graduated_qml(field, breaks, float(urb[field].max()))
-            _set_default_style(out, lay["id"], qml)
+            vmax = float(urb[field].max())
+            method = lay.get("classes", "quantile")
+            breaks = lay.get("breaks") or class_breaks(urb[field], method, cfg["colour_classes"])
+            _set_style(out, lay["id"], graduated_qml(field, breaks, vmax), method, True)
+            # The other method as a second saved style, to compare in QGIS (Style > Load Style).
+            other = "quantile" if method == "log" else "log"
+            alt = class_breaks(urb[field], other, cfg["colour_classes"])
+            _set_style(out, lay["id"], graduated_qml(field, alt, vmax), other, False)
         print(f"{out}: context + {len([x for x in cfg['layers'] if x['network'] == name])} layers")
     return out
 
@@ -142,7 +148,7 @@ def read() -> None:
                 continue
             ranges = ET.fromstring(qml.split("?>")[-1].replace("<!DOCTYPE qgis>", "")).iter("range")
             lows = sorted(float(r.get("lower")) for r in ranges)
-            print(f"# {layer} (saved {when})\nbreaks: [{', '.join(f'{v:g}' for v in lows)}]")
+            print(f"# {layer} (saved {when})\nbreaks: [{', '.join(f'{v:.10g}' for v in lows)}]")
 
 
 if __name__ == "__main__":

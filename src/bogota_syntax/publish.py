@@ -47,6 +47,21 @@ def quantile_breaks(values: pd.Series, classes: int) -> list[float]:
     return sorted({round(float(v), 3) for v in q})
 
 
+def log_breaks(values: pd.Series, classes: int) -> list[float]:
+    """Class starts for a skewed measure (betweenness): 0, then classes - 1 equal steps on
+    log10(1 + x) from the smallest positive value up to the maximum (rounded to 3 dp)."""
+    v = values.dropna().to_numpy(float)
+    pos = v[v > 0]
+    lo, hi = np.log10(1 + pos.min()), np.log10(1 + v.max())
+    steps = 10 ** (lo + (hi - lo) * np.arange(classes - 1) / (classes - 1)) - 1
+    return sorted({0.0, *(round(float(x), 3) for x in steps)})
+
+
+def class_breaks(values: pd.Series, method: str, classes: int) -> list[float]:
+    """Breaks by `method`: "quantile" (default) or "log"."""
+    return {"quantile": quantile_breaks, "log": log_breaks}[method](values, classes)
+
+
 def _field_type(s: pd.Series) -> str:
     if pd.api.types.is_bool_dtype(s):
         return "boolean"
@@ -126,9 +141,9 @@ def run(root: Path) -> dict[str, Any]:
         style: dict[str, Any] = {"field": field, "kind": layer["kind"]}
         if layer["kind"] == "sequential":
             coloured = sub[sub[net["colour_field"]]] if net.get("colour_field") else sub
-            # Breaks tuned in QGIS (scripts/qgis_styles.py) override the quantiles.
-            style["breaks"] = layer.get("breaks") or quantile_breaks(
-                coloured[field], cfg["quantile_classes"]
+            # Breaks tuned in QGIS (scripts/qgis_styles.py) override the computed ones.
+            style["breaks"] = layer.get("breaks") or class_breaks(
+                coloured[field], layer.get("classes", "quantile"), cfg["colour_classes"]
             )
         w, s, e, n = sub.to_crs(4326).total_bounds
         layers.append(

@@ -2,13 +2,15 @@
 # bogota-atlas/schema/etapas.schema.json). `uv run bogota-syntax publish` builds one PMTiles
 # per layer plus etapas.json in data/processed/etapas/. Breaks, bounds and field types are
 # computed from the data; only text and choices live here. A layer may carry `breaks:`
-# (tuned in QGIS with scripts/qgis_styles.py); otherwise quantiles are used.
+# (tuned in QGIS with scripts/qgis_styles.py); otherwise they come from `classes`:
+# quantile (default) or log (0, then equal steps on log10(1 + x); for betweenness, whose
+# values span several orders of magnitude).
 
 schema_version: "1.0"
 producer: bogota-syntax
 out_dir: data/processed/etapas
-# Twelve colour classes, starting at quantiles 0, 1/12, ... 11/12 of the coloured segments.
-quantile_classes: 12
+# Twelve colour classes (the atlas ramp RED_VIAL_SPECTRAL), computed on the coloured segments.
+colour_classes: 12
 
 networks:
   v2:
@@ -143,6 +145,7 @@ layers:
     series: {id: intermediacion, title: {es: "Intermediación angular", en: "Angular betweenness"}}
     radius_m: 800
     style_field: cc_betweenness_800_ang
+    classes: log
     kind: sequential
     title: {es: "Intermediación angular, 800 m", en: "Angular betweenness, 800 m"}
     description:
@@ -156,6 +159,7 @@ layers:
     id: intermediacion_2000_v3
     radius_m: 2000
     style_field: cc_betweenness_2000_ang
+    classes: log
     title: {es: "Intermediación angular, 2000 m", en: "Angular betweenness, 2000 m"}
     description:
       es: Cuántas rutas más simples de hasta 2000 m pasan por cada segmento.
@@ -164,6 +168,7 @@ layers:
     id: intermediacion_5000_v3
     radius_m: 5000
     style_field: cc_betweenness_5000_ang
+    classes: log
     title: {es: "Intermediación angular, 5000 m", en: "Angular betweenness, 5000 m"}
     description:
       es: Cuántas rutas más simples de hasta 5000 m pasan por cada segmento.
@@ -172,6 +177,7 @@ layers:
     id: intermediacion_10000_v3
     radius_m: 10000
     style_field: cc_betweenness_10000_ang
+    classes: log
     title: {es: "Intermediación angular, 10000 m", en: "Angular betweenness, 10000 m"}
     description:
       es: Cuántas rutas más simples de hasta 10000 m pasan por cada segmento.
