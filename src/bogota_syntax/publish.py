@@ -66,7 +66,7 @@ def _method(layer: dict, net: dict) -> dict[str, str]:
     field = layer["style_field"]
     kind = next((k for k in MEASURE_METHOD if k in field), None)
     parts = [MEASURE_METHOD[kind]] if kind else []
-    parts += [net["network_method"], EDGE]
+    parts += [net["network_method"], net.get("edge", EDGE)]
     return {lang: " ".join(p[lang].strip() for p in parts) for lang in ("es", "en")}
 
 
@@ -112,6 +112,8 @@ def run(root: Path) -> dict[str, Any]:
         gdf = cache[layer["network"]]
         field = layer["style_field"]
         fields = [KEEP[0], field, *KEEP[1:]]
+        if net.get("colour_field"):
+            fields.append(net["colour_field"])
         sub = gdf[[*fields, "geometry"]]
         write_pmtiles(
             sub,
@@ -123,7 +125,8 @@ def run(root: Path) -> dict[str, Any]:
         )
         style: dict[str, Any] = {"field": field, "kind": layer["kind"]}
         if layer["kind"] == "sequential":
-            style["breaks"] = quantile_breaks(sub[field], cfg["quantile_classes"])
+            coloured = sub[sub[net["colour_field"]]] if net.get("colour_field") else sub
+            style["breaks"] = quantile_breaks(coloured[field], cfg["quantile_classes"])
         w, s, e, n = sub.to_crs(4326).total_bounds
         layers.append(
             {
