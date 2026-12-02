@@ -108,6 +108,46 @@ def write_pmtiles(
     )
 
 
+def _context_layer(root: Path, ctx: dict, out: Path) -> dict[str, Any]:
+    """An outline polygon layer (group context), e.g. the urban perimeter.
+
+    Input: `ctx["input"]` (EPSG:9377 GeoParquet), dissolved by `ctx["field"]` into one
+    feature per value. Output: <out>/<id>.pmtiles and the layer's etapas.json entry.
+    """
+    field = ctx["field"]
+    gdf = gpd.read_parquet(root / ctx["input"])[[field, "geometry"]]
+    gdf = gdf.dissolve(by=field, as_index=False)
+    write_pmtiles(gdf, out / f"{ctx['id']}.pmtiles", ctx["id"], ctx["minzoom"], ctx["maxzoom"],
+                  ctx.get("max_tile_bytes", 500000))  # fmt: skip
+    w, s, e, n = gdf.to_crs(4326).total_bounds
+    style: dict[str, Any] = {"field": field, "kind": "outline"}
+    if ctx.get("dash"):
+        style["dash"] = True
+    return {
+        "id": ctx["id"],
+        "title": ctx["title"],
+        "description": ctx["description"],
+        "method": ctx["method"],
+        "review": ctx["review"],
+        "group": "context",
+        "stage": "ingest",
+        "sources": ctx["sources"],
+        "input": ctx["input"],
+        "level": "area",
+        "public": True,
+        "fields": [field],
+        "style": style,
+        "minzoom": ctx["minzoom"],
+        "maxzoom": ctx["maxzoom"],
+        "file": f"{ctx['id']}.pmtiles",
+        "geometry": "polygon",
+        "field_types": {field: _field_type(gdf[field])},
+        "bounds": [round(float(v), 5) for v in (w, s, e, n)],
+        "vigencia": {sid: None for sid in ctx["sources"]},
+        "attribution": " ".join(ctx["attribution"].split()),
+    }
+
+
 def run(root: Path) -> dict[str, Any]:
     """Build every layer in config/etapas.yaml.
 
@@ -145,10 +185,23 @@ def run(root: Path) -> dict[str, Any]:
         style: dict[str, Any] = {"field": field, "kind": layer["kind"]}
         if layer["kind"] == "sequential":
             coloured = sub[sub[net["colour_field"]]] if net.get("colour_field") else sub
-            # Breaks tuned in QGIS (scripts/qgis_styles.py) override the computed ones.
-            style["breaks"] = layer.get("breaks") or class_breaks(
-                coloured[field], layer.get("classes", "quantile"), cfg["colour_classes"]
-            )
+            # Breaks tuned in QGIS (scripts/qgis_styles.py) override the computed ones; the
+            # method is then only stated if the layer says so.
+            method = layer.get("classes", "quantile")
+            if layer.get("breaks"):
+                style["breaks"] = layer["breaks"]
+                if layer.get("breaks_method"):
+                    style["breaks_method"] = layer["breaks_method"]
+            else:
+                style["breaks"] = class_breaks(coloured[field], method, cfg["colour_classes"])
+                style["breaks_method"] = method
+        if net.get("colour_field"):
+            # Contract item 7: segments outside the coloured set are grey context.
+            style["muted"] = {
+                "field": net["colour_field"],
+                "value": False,
+                "label": net["muted_label"],
+            }
         w, s, e, n = sub.to_crs(4326).total_bounds
         layers.append(
             {
@@ -182,6 +235,8 @@ def run(root: Path) -> dict[str, Any]:
             layers[-1]["parameter"] = {**p, "value": layer["radius_m"]}
         if "subtitle" in net:
             layers[-1]["subtitle"] = net["subtitle"]
+    for ctx in cfg.get("context_layers", []):
+        layers.append(_context_layer(root, ctx, out))
     doc = {
         "schema_version": cfg["schema_version"],
         "producer": cfg["producer"],

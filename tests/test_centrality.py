@@ -38,6 +38,19 @@ def test_one_row_per_segment_and_live_by_midpoint() -> None:
     assert (abs(hil - lv["cc_hillier_400_ang"]) < 1e-6 * hil).all()
     mid = out.geometry.interpolate(0.5, normalized=True)
     assert (out["live"] == mid.within(live)).all()
-    # Live segments in the middle of a grid reach others; dead ones get no closeness.
+    # Live segments in the middle of a grid reach others; dead ones get no closeness (NaN,
+    # not 0) but keep their betweenness.
     assert (out.loc[out["live"], "cc_harmonic_400_ang"] > 0).all()
-    assert (out.loc[~out["live"], "cc_harmonic_400_ang"] == 0).all()
+    dead = out[~out["live"]]
+    for n in ("density", "farness", "harmonic", "hillier"):
+        assert dead[f"cc_{n}_400_ang"].isna().all()
+    assert dead["cc_betweenness_400_ang"].notna().all()
+
+
+def test_dead_segments_still_count_for_live_ones() -> None:
+    g = _grid()
+    all_live = run_centrality(g, box(X0 - 1, Y0 - 1, X0 + 601, Y0 + 601), [400])
+    part = run_centrality(g, box(X0 + 150, Y0 + 150, X0 + 450, Y0 + 450), [400])
+    lv = part["live"]
+    for c in ("cc_harmonic_400_ang", "cc_betweenness_400_ang"):
+        assert (part.loc[lv, c] - all_live.loc[lv, c]).abs().max() < 1e-6
