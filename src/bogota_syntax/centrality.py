@@ -9,9 +9,25 @@ import time
 from typing import Any
 
 import geopandas as gpd
+import numpy as np
+import pandas as pd
 import shapely
 
 from bogota_syntax.config import CRS
+
+
+def null_unreported(df: pd.DataFrame) -> pd.DataFrame:
+    """Set closeness-type measures to NaN on segments that are not live.
+
+    cityseer leaves 0 where it does not report closeness (non-live segments), which reads as
+    "least central". Non-live segments still count as destinations and routes for every
+    live segment (scripts/live_semantics_check.py), and cityseer computes betweenness for
+    every segment, so only the closeness-type columns (all `cc_*` but betweenness) change.
+    """
+    cols = [c for c in df.columns if c.startswith("cc_") and "betweenness" not in c]
+    df = df.copy()
+    df.loc[~df["live"].astype(bool), cols] = np.nan
+    return df
 
 
 def run_centrality(
@@ -24,10 +40,11 @@ def run_centrality(
 
     `segments` is the finished network (one row per intersection-to-intersection segment,
     with `segment_id`). Segments whose midpoint lies in `live` are reported; the rest are
-    routed through only (ADR-0004). cityseer's own cleaning is switched off, so its graph
-    has exactly these segments. `measures` holds cityseer's `closeness`, `betweenness` and
-    `postprocess` expression dicts (config/analysis.yaml `centrality:`); None keeps
-    cityseer's CityNetwork defaults (harmonic and betweenness only). Returns one row per
+    routed through only (ADR-0004) and get NaN closeness (`null_unreported`). cityseer's own
+    cleaning is switched off, so its graph has exactly these segments. `measures` holds
+    cityseer's `closeness`, `betweenness` and `postprocess` expression dicts
+    (config/analysis.yaml `centrality:`); None keeps cityseer's CityNetwork defaults
+    (harmonic and betweenness only). Returns one row per
     segment with `live` and the `cc_<name>_<d>_ang` columns joined to `segments`.
     """
     from cityseer.network import CityNetwork
@@ -50,7 +67,8 @@ def run_centrality(
             "its graph no longer matches the network"
         )
     keep = ["segment_id", "live"] + [c for c in res.columns if c.startswith("cc_")]
-    return segments.merge(res[keep], on="segment_id", how="left", validate="1:1")
+    out = segments.merge(res[keep], on="segment_id", how="left", validate="1:1")
+    return null_unreported(out)
 
 
 def run(root, area: str = "pilot", network: str = "v1") -> dict[str, Any]:

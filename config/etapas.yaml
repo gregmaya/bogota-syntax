@@ -77,22 +77,49 @@ networks:
         Red v3 (automática): la red v2 dentro de Bogotá más OpenStreetMap hasta 10 km más allá
         del perímetro urbano. OSM se limpia con neatnet protegiendo toda cara de al menos
         15 m de ancho, y sus extremos en el límite de Bogotá se curvan suavemente hasta la
-        red v2, sin conectores. Las islas solo de OSM se quitan. Construida con scripts de
-        prueba que aún no están en el paquete.
+        red v2, sin conectores. Las islas solo de OSM se quitan. Construida con
+        scripts/network (ADR-0014).
       en: >-
         Network v3 (automated): network v2 inside Bogotá plus OpenStreetMap up to 10 km
         beyond the urban perimeter. OSM is cleaned with neatnet, protecting every face at
         least 15 m wide, and its ends at the Bogotá limit bend smoothly onto v2, with no
-        connector lines. OSM-only islands are dropped. Built with spike scripts that are not
-        in the package yet.
+        connector lines. OSM-only islands are dropped. Built with scripts/network (ADR-0014).
     edge:
       es: >-
-        Solo se colorean los segmentos dentro del perímetro urbano (urbano); los demás son
-        contexto del cálculo. boundary_dist_m da la distancia al borde de la red (m).
+        Solo se colorean los segmentos dentro del perímetro urbano (urbano). Los demás son
+        contexto: cuentan como destinos y rutas para los segmentos urbanos, pero su
+        cercanía no se calcula (vacía); su intermediación sí. boundary_dist_m da la
+        distancia al borde de la red (m).
       en: >-
-        Only segments inside the urban perimeter (urbano) are coloured; the rest are
-        context for the calculation. boundary_dist_m gives the distance to the network's
-        edge (m).
+        Only segments inside the urban perimeter (urbano) are coloured. The rest are
+        context: they count as destinations and routes for urban segments, but their
+        closeness is not computed (empty); their betweenness is. boundary_dist_m gives the
+        distance to the network's edge (m).
+    # Contract item 7: style.muted on every layer of this network, field = colour_field.
+    muted_label:
+      es: Fuera del perímetro urbano (contexto)
+      en: Outside the urban perimeter (context)
+
+# Outline layers drawn as context (group context), one PMTiles each.
+context_layers:
+  - id: perimetro_urbano
+    input: data/interim/sdp_perimetro_urbano.parquet
+    field: CODIGO_ID
+    dash: true
+    minzoom: 9
+    maxzoom: 16
+    sources: [sdp_perimetro_urbano]
+    attribution: SDP, Perímetro urbano, POT Bogotá D.C., Decreto 555 de 2021 (CC BY 4.0)
+    title: {es: "Perímetro urbano de Bogotá", en: "Bogotá urban perimeter"}
+    description:
+      es: Límite del suelo urbano del POT; los segmentos dentro de él son los que se colorean.
+      en: The POT urban land limit; segments inside it are the coloured ones.
+    method:
+      es: Polígonos del perímetro urbano de la SDP unidos en uno. Solo contorno, como contexto.
+      en: SDP urban perimeter polygons merged into one. Outline only, as context.
+    review:
+      es: ¿El contorno separa bien los segmentos coloreados de los grises?
+      en: Does the outline separate the coloured segments from the grey ones?
 
 # One entry per measure in the atlas panel, with the radius as a slider (contract item 6).
 series_parameter: {label: {es: Radio, en: Radius}, unit: m}

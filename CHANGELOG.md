@@ -4,6 +4,15 @@ All notable changes to this project are recorded here. Each release covers data,
 
 ## [Unreleased]
 
+### Changed
+
+- Closeness-type measures (harmonic, density, farness, Hillier) are empty (NaN) on segments that are not live, instead of 0. cityseer does not compute them there. Live values do not change: non-live segments still count as destinations and routes (`scripts/live_semantics_check.py`, and a test). Betweenness is computed for every segment and is kept.
+- `publish`: `style.muted` (segments with `urbano = false` are grey context) and `style.breaks_method` (`quantile` or `log`) on every layer, per bogota-atlas contract item 7. The network method text points to `scripts/network` (ADR-0014).
+
+### Added
+
+- `publish`: `perimetro_urbano`, the SDP urban perimeter as a dashed outline layer in the atlas context group.
+
 ## [1.0.0] - 2026-12-01
 
 First stable release: network v3 and its centrality, published for bogota-atlas.
